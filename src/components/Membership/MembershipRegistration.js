@@ -55,7 +55,8 @@ const MembershipRegistration = ({ selectedPlan }) => {
         emergencyContact: {
           name: "",
           phone: "",
-          relationship: "",
+          email: ""
+          // relationship: "",
         },
       },
       paymentMethod: "card", // card, zelle, venmo
@@ -120,7 +121,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
 
   const steps = [
     { number: 1, title: "Personal Details", completed: currentStep > 1 },
-    { number: 2, title: "Membership Details", completed: currentStep > 2 },
+    { number: 2, title: "Spouse Details", completed: currentStep > 2 },
     { number: 3, title: "Review & Submit", completed: false },
   ];
 
@@ -141,8 +142,15 @@ const MembershipRegistration = ({ selectedPlan }) => {
       
       return newData;
     });
-    // Clear validation error when user types
-    if (validationErrors[field]) {
+    // Clear validation errors when the corresponding spouse fields are edited
+    if (section === "membershipDetails" && field === "emergencyContact") {
+      setValidationErrors((prev) => ({
+        ...prev,
+        emergencyName: "",
+        emergencyEmail: "",
+        emergencyPhone: "",
+      }));
+    } else if (validationErrors[field]) {
       setValidationErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
@@ -194,6 +202,15 @@ const MembershipRegistration = ({ selectedPlan }) => {
       if (!formData.membershipDetails.emergencyContact.name.trim()) {
         errors.emergencyName = "Emergency contact name is required";
       }
+      if (!formData.membershipDetails.emergencyContact.email?.trim()) {
+        errors.emergencyEmail = "Spouse email is required";
+      } else if (
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+          formData.membershipDetails.emergencyContact.email,
+        )
+      ) {
+        errors.emergencyEmail = "Please enter a valid email address";
+      }
       if (!formData.membershipDetails.emergencyContact.phone.trim()) {
         errors.emergencyPhone = "Emergency contact phone is required";
       } else if (
@@ -202,9 +219,6 @@ const MembershipRegistration = ({ selectedPlan }) => {
         )
       ) {
         errors.emergencyPhone = "Please enter a valid phone number";
-      }
-      if (!formData.membershipDetails.emergencyContact.relationship) {
-        errors.emergencyRelationship = "Relationship is required";
       }
     }
 
@@ -385,25 +399,6 @@ const MembershipRegistration = ({ selectedPlan }) => {
     }
   };
 
-  const formatRelationship = (relationship) => {
-    const relationshipMap = {
-      spouse: "Spouse",
-      parent: "Parent",
-      friend: "Friend",
-      children: "Children",
-      sibling: "Sibling",
-      // Legacy support
-      father: "Father",
-      mother: "Mother",
-      son: "Son",
-      wife: "Wife",
-      daughter: "Daughter",
-      brother: "Brother",
-      sister: "Sister",
-    };
-    return relationshipMap[relationship] || relationship;
-  };
-
   // Show success message
   if (submitSuccess) {
     return (
@@ -472,6 +467,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                       emergencyContact: {
                         name: "",
                         phone: "",
+                        email: "",
                         relationship: "",
                       },
                     },
@@ -757,7 +753,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
 
             {currentStep === 2 && (
               <div className="form-step">
-                <h3>Membership Details</h3>
+                <h3>Spouse Details</h3>
                 <div className="form-grid">
                   <div className="form-group full-width">
                     <label htmlFor="membershipType">Membership Type *</label>
@@ -799,7 +795,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                   </div>
                   <div className="form-group full-width">
                     <label htmlFor="emergencyName">
-                      Emergency Contact Name *
+                      Spouse Name *
                     </label>
                     <input
                       type="text"
@@ -824,9 +820,37 @@ const MembershipRegistration = ({ selectedPlan }) => {
                       </span>
                     )}
                   </div>
+                    <div className="form-group">
+                      <label htmlFor="emergencyEmail">
+                        Spouse Email *
+                      </label>
+                      <input
+                        type="email"
+                        id="emergencyEmail"
+                        value={formData.membershipDetails.emergencyContact.email || ""}
+                        onChange={(e) =>
+                          handleInputChange(
+                            "membershipDetails",
+                            "emergencyContact",
+                            {
+                              ...formData.membershipDetails.emergencyContact,
+                              email: e.target.value,
+                            },
+                          )
+                        }
+                        required
+                        placeholder="spouse@example.com"
+                        aria-invalid={!!validationErrors.emergencyEmail}
+                      />
+                      {validationErrors.emergencyEmail && (
+                        <span className="field-error">
+                          {validationErrors.emergencyEmail}
+                        </span>
+                      )}
+                    </div>
                   <div className="form-group">
                     <label htmlFor="emergencyPhone">
-                      Emergency Contact Phone *
+                      Spouse Phone *
                     </label>
                     <input
                       type="tel"
@@ -852,7 +876,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                       </span>
                     )}
                   </div>
-                  <div className="form-group">
+                  {/* <div className="form-group">
                     <label htmlFor="emergencyRelationship">
                       Relationship *
                     </label>
@@ -886,7 +910,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                         {validationErrors.emergencyRelationship}
                       </span>
                     )}
-                  </div>
+                  </div> */}
                 </div>
                 <div className="form-actions">
                   <button
@@ -929,18 +953,30 @@ const MembershipRegistration = ({ selectedPlan }) => {
                     {formData.personalDetails.zipCode}
                   </p>
 
-                  <h4>Membership Details</h4>
+                  <h4>Spouse Details</h4>
                   <p>
                     <strong>Membership Type:</strong>{" "}
                     {formData.membershipDetails.membershipType}
                   </p>
                   <p>
-                    <strong>Emergency Contact:</strong>{" "}
-                    {formData.membershipDetails.emergencyContact.name} (
-                    {formatRelationship(
-                      formData.membershipDetails.emergencyContact.relationship,
-                    )}
-                    ) - {formData.membershipDetails.emergencyContact.phone}
+                    <strong>Spouse:</strong>{" "}
+                    {formData.membershipDetails.emergencyContact.name}
+                    {" | "}
+                    {formData.membershipDetails.emergencyContact.email}
+                    {" | "}
+                    {formData.membershipDetails.emergencyContact.phone}
+                  </p>
+
+                  <h4>Payment Details</h4>
+                  <p>
+                    <strong>Payment Method:</strong>{" "}
+                    {formData.paymentMethod === "card"
+                      ? "Card"
+                      : formData.paymentMethod === "zelle"
+                        ? "Zelle"
+                        : formData.paymentMethod === "venmo"
+                          ? "Venmo"
+                          : formData.paymentMethod || "Not selected"}
                   </p>
                 </div>
 
