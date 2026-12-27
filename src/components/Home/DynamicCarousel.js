@@ -26,7 +26,7 @@ const DynamicCarousel = ({ source = 'events', title, subtitle }) => {
           const today = new Date();
           today.setHours(0, 0, 0, 0);
           const galleryEvents = (data || [])
-            .filter(ev => ev.has_gallery && ev.gallery_drive_url && ev.event_date)
+            // .filter(ev => ev.has_gallery && ev.gallery_drive_url && ev.event_date)
             .filter(ev => {
               const d = formatUtcToLocalDateObj(ev.event_date, ev.event_time);
               d.setHours(0, 0, 0, 0);
@@ -74,6 +74,7 @@ const DynamicCarousel = ({ source = 'events', title, subtitle }) => {
               imageUrl: event.event_image_url || null
             };
           });
+          console.log("Formatted Events...", formattedEvents);
           setCarouselItems(formattedEvents);
         }
       }
