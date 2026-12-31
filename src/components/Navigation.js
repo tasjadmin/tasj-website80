@@ -69,6 +69,7 @@ const Navigation = () => {
     { name: 'Leadership', path: '/leadership' },
     { name: 'Gallery', path: '/gallery' },
     { name: 'Contact', path: '/contact' },
+    { name: 'Member Login', path: '/member' },
     { name: 'Admin Login', path: '/login', isAdmin: true }
   ];
 
