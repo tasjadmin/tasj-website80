@@ -25,27 +25,26 @@ const DynamicCarousel = ({ source = 'events', title, subtitle }) => {
         if (source === 'gallery') {
           const today = new Date();
           today.setHours(0, 0, 0, 0);
-          const galleryEvents = (data || [])
-            .filter(ev => ev.has_gallery && ev.gallery_drive_url && ev.event_date)
+          const completedEvents = (data || [])
+            .filter(ev => ev.event_date)
             .filter(ev => {
               const d = formatUtcToLocalDateObj(ev.event_date, ev.event_time);
-              d.setHours(0, 0, 0, 0);
-              return d < today;
+              return d != null && d < today;
             })
             .sort((a, b) => formatUtcToLocalDateObj(b.event_date, b.event_time) - formatUtcToLocalDateObj(a.event_date, a.event_time))
-            .slice(0, 20);
-          const formatted = galleryEvents.map(ev => {
+            .slice(0, 5);
+          const formatted = completedEvents.map(ev => {
             const { dateLabel: safeDateLabel, timeLabel: safeTimeLabel } = ev.event_date ? formatEventDateTime(ev.event_date, ev.event_time) : { dateLabel: 'Date TBD', timeLabel: null };
             return {
               id: ev.id,
-              title: ev.name,
-              description: ev.description || 'View event photos and moments',
+              title: ev.name || ev.title,
+              description: ev.description || '',
               link: `/events/${ev.id}`,
-              galleryUrl: ev.gallery_drive_url,
-              category: 'Gallery',
+              galleryUrl: ev.has_gallery && ev.gallery_drive_url,
+              category: ev.category || 'Completed',
               date: safeDateLabel,
               time: safeTimeLabel,
-              location: ev.location_name || '—',
+              location: ev.location_name || ev.location || '—',
               imageUrl: ev.thumbnail_url || ev.event_image_url || null
             };
           });

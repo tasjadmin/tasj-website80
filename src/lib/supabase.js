@@ -14,9 +14,34 @@ if (!supabaseUrl || !supabaseAnonKey) {
   )
 }
 
+// Each checkout tab can reopen its own pending forms through a page refresh.
+// Send this capability only to this project's REST API, never to email or auth.
+function checkoutFetch(input, init = {}) {
+  const url = new URL(typeof input === 'string' ? input : input.url || input);
+  if (url.origin !== new URL(supabaseUrl).origin || !url.pathname.startsWith('/rest/v1/')) {
+    return fetch(input, init);
+  }
+  const headers = new Headers(init.headers || input.headers);
+  try {
+    let key = sessionStorage.getItem('tasj-checkout');
+    if (!key) {
+      key = crypto.randomUUID();
+      sessionStorage.setItem('tasj-checkout', key);
+    }
+    headers.set('x-tasj-checkout', key);
+  } catch { /* Storage disabled. Verified accounts still use their session. */ }
+  return fetch(input, { ...init, headers });
+}
+
 export const supabase = supabaseUrl && supabaseAnonKey
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: checkoutFetch } })
   : null
+
+supabase?.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') {
+    try { sessionStorage.removeItem('tasj-checkout'); } catch { /* Storage disabled */ }
+  }
+});
 
 // Database table names
 export const TABLES = {
@@ -638,76 +663,13 @@ export const db = {
   async checkTransactionIdUniqueness(transactionId, excludeMemberId = null, excludeEventRegId = null) {
     if (!transactionId || !transactionId.trim()) return { isUnique: true };
 
-    const cleanId = transactionId.trim();
-
-    try {
-      // 1. Check Members table
-      let memberQuery = supabase
-        .from(TABLES.MEMBERS)
-        .select('id, first_name, last_name, email')
-        .eq('transaction_id', cleanId);
-      
-      if (excludeMemberId) {
-        memberQuery = memberQuery.neq('id', excludeMemberId);
-      }
-
-      const { data: memberMatches, error: memberError } = await memberQuery;
-      if (memberError) throw memberError;
-      if (memberMatches && memberMatches.length > 0) {
-        return { 
-          isUnique: false, 
-          type: 'Membership', 
-          match: memberMatches[0] 
-        };
-      }
-
-      // 2. Check Event Registrations
-      let eventQuery = supabase
-        .from(TABLES.EVENT_REGISTRATIONS)
-        .select('id, full_name, email')
-        .eq('transaction_id', cleanId);
-      
-      if (excludeEventRegId) {
-        eventQuery = eventQuery.neq('id', excludeEventRegId);
-      }
-
-      const { data: eventMatches, error: eventError } = await eventQuery;
-      if (eventError) throw eventError;
-      if (eventMatches && eventMatches.length > 0) {
-        return { 
-          isUnique: false, 
-          type: 'Event Registration', 
-          match: eventMatches[0] 
-        };
-      }
-
-      // 3. Check Event Registration History (prevents reuse in "Add Addons" flows)
-      // This enforces that the same transaction ID is not used twice for the SAME registration.
-      let historyQuery = supabase
-        .from(TABLES.REGISTRATION_HISTORY)
-        .select('id, registration_id, transaction_id')
-        .eq('transaction_id', cleanId)
-        .not('transaction_id', 'is', null);
-
-      if (excludeEventRegId) {
-        historyQuery = historyQuery.neq('registration_id', excludeEventRegId);
-      }
-
-      const { data: historyMatches, error: historyError } = await historyQuery;
-      if (historyError) throw historyError;
-      if (historyMatches && historyMatches.length > 0) {
-        return {
-          isUnique: false,
-          type: 'Event Registration History',
-          match: historyMatches[0]
-        };
-      }
-
-      return { isUnique: true };
-    } catch (err) {
-      console.error('Error checking transaction ID uniqueness:', err);
-      return { isUnique: false, error: err.message || 'Verification Error' };
-    }
+    const { data, error } = await supabase.rpc('portal_reference_used', {
+      ref: transactionId.trim(),
+      except_member: excludeMemberId || null,
+      except_registration: excludeEventRegId || null
+    });
+    if (error) return { isUnique: false, error: error.message };
+    return { isUnique: data === false, type: 'existing payment' };
   }
 }
 

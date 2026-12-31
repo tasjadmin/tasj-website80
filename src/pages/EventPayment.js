@@ -103,7 +103,7 @@ const EventPayment = () => {
                 const { data: regData, error: regError } = await db.getEventRegistrationById(id);
                 if (regError || !regData) {
                     console.error(`Fetch error: Registration with ID ${id} not found.`, regError);
-                    throw new Error('Could not find registration details. Link may be invalid.');
+                    throw new Error('Open this link in the tab where you registered, or sign in with your registration email and reopen the link.');
                 }
 
                 // Load Event Details

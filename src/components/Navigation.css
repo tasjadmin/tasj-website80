@@ -192,6 +192,11 @@
   }
 }
 
+@media (min-width: 1025px) and (max-width: 1399px) {
+  .navigation .nav-links { gap: 6px; }
+  .navigation .nav-link { font-size: clamp(11px, 1vw, 13px); padding-inline: 4px; }
+}
+
 @media (max-width: 1024px) {
   .navigation {
     padding: 0 16px;
