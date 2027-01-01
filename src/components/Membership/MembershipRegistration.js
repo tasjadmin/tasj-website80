@@ -7,6 +7,15 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { sendEmailForMemberRegistration } from "../../lib/emailService";
 import "./MembershipRegistration.css";
 
+const emptyContact = { firstName: "", lastName: "", phone: "", email: "", relationship: "" };
+const contactFields = [
+  ["firstName", "First name", "text"],
+  ["lastName", "Last name", "text"],
+  ["phone", "Phone number", "tel"],
+  ["email", "Email address", "email"],
+  ["relationship", "Relationship type", "select"],
+];
+
 const MembershipRegistration = ({ selectedPlan }) => {
   const { settings } = useSettings();
   const location = useLocation();
@@ -33,11 +42,14 @@ const MembershipRegistration = ({ selectedPlan }) => {
   const [formData, setFormData] = useState(() => {
     try {
       const savedData = localStorage.getItem("tasj_membership_reg_data");
-      console.log(savedData, "36 savedData");
       if (savedData) {
         const parsed = JSON.parse(savedData);
-        console.log("Initializing formData from localStorage", parsed);
-        return { ...parsed };
+        const saved = parsed.membershipDetails.emergencyContact || {};
+        const [firstName, ...rest] = (saved.name || "").trim().split(/\s+/);
+        parsed.membershipDetails.emergencyContact = {
+          ...emptyContact, firstName, lastName: rest.join(" "), ...saved,
+        };
+        return parsed;
       }
     } catch (e) { }
 
@@ -55,12 +67,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
       membershipDetails: {
         membershipType: "student",
         familyMembers: [],
-        emergencyContact: {
-          name: "",
-          phone: "",
-          email: ""
-          // relationship: "",
-        },
+        emergencyContact: { ...emptyContact },
       },
       paymentMethod: "zelle", // card, zelle, venmo
       transactionRef: "",
@@ -150,17 +157,19 @@ const MembershipRegistration = ({ selectedPlan }) => {
       
       return newData;
     });
-    // Clear validation errors when the corresponding spouse fields are edited
-    if (section === "membershipDetails" && field === "emergencyContact") {
-      setValidationErrors((prev) => ({
-        ...prev,
-        emergencyName: "",
-        emergencyEmail: "",
-        emergencyPhone: "",
-      }));
-    } else if (validationErrors[field]) {
+    if (validationErrors[field]) {
       setValidationErrors((prev) => ({ ...prev, [field]: "" }));
     }
+  };
+
+  const contact = formData.membershipDetails.emergencyContact;
+  const contactTitle = formData.membershipDetails.membershipType === "student"
+    ? "Emergency contact details"
+    : "Spouse contact details";
+
+  const changeContact = (field, value) => {
+    handleInputChange("membershipDetails", "emergencyContact", { ...contact, [field]: value });
+    setValidationErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
   const validateStep = (step) => {
@@ -206,29 +215,14 @@ const MembershipRegistration = ({ selectedPlan }) => {
           "Please enter a valid ZIP code (e.g., 12345 or 12345-6789)";
       }
     } else if (step === 2) {
-      // Membership details validation
-      if (formData.membershipDetails.membershipType !== "student") {
-        if (!formData.membershipDetails.emergencyContact.name.trim()) {
-          errors.emergencyName = "Emergency contact name is required";
-        }
-        if (!formData.membershipDetails.emergencyContact.email?.trim()) {
-          errors.emergencyEmail = "Spouse email is required";
-        } else if (
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-            formData.membershipDetails.emergencyContact.email,
-          )
-        ) {
-          errors.emergencyEmail = "Please enter a valid email address";
-        }
+      for (const [field, label] of contactFields) {
+        if (!contact[field]?.trim()) errors[field] = label + " is required";
       }
-      if (!formData.membershipDetails.emergencyContact.phone.trim()) {
-        errors.emergencyPhone = "Emergency contact phone is required";
-      } else if (
-        !/^\(?([0-9]{3})\)?[-. ]?([0-9]{3})[-. ]?([0-9]{4})$/.test(
-          formData.membershipDetails.emergencyContact.phone.replace(/\s/g, ""),
-        )
-      ) {
-        errors.emergencyPhone = "Please enter a valid phone number";
+      if (!errors.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email.trim())) {
+        errors.email = "Please enter a valid email address";
+      }
+      if (!errors.phone && !/^\(?\d{3}\)?[-.]?\d{3}[-.]?\d{4}$/.test(contact.phone.replace(/\s/g, ""))) {
+        errors.phone = "Please enter a valid phone number";
       }
     }
 
@@ -252,7 +246,14 @@ const MembershipRegistration = ({ selectedPlan }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    if (currentStep < 3) {
+      nextStep();
+      return;
+    }
+    if (!validateStep(2)) {
+      setCurrentStep(2);
+      return;
+    }
     setIsSubmitting(true);
     setSubmitError("");
 
@@ -271,7 +272,12 @@ const MembershipRegistration = ({ selectedPlan }) => {
         zip_code: formData.personalDetails.zipCode,
         membership_type: formData.membershipDetails.membershipType,
         family_members: formData.membershipDetails.familyMembers,
-        emergency_contact: formData.membershipDetails.emergencyContact,
+        emergency_contact: {
+          name: [contact.firstName.trim(), contact.lastName.trim()].join(" "),
+          phone: contact.phone.trim(),
+          email: contact.email.trim(),
+          relationship: contact.relationship,
+        },
         status: "pending",
         payment_status: "pending",
         payment_method: "none",
@@ -476,12 +482,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                     membershipDetails: {
                       membershipType: "student",
                       familyMembers: [],
-                      emergencyContact: {
-                        name: "",
-                        phone: "",
-                        email: "",
-                        relationship: "",
-                      },
+                      emergencyContact: { ...emptyContact },
                     },
                     paymentMethod: "zelle",
                     transactionRef: "",
@@ -767,14 +768,10 @@ const MembershipRegistration = ({ selectedPlan }) => {
 
             {currentStep === 2 && (
               <div className="form-step">
-                <h3>
-                  {formData.membershipDetails.membershipType === "student"
-                    ? "Membership Details"
-                    : "Spouse Details"}
-                </h3>
+                <h3>{contactTitle}</h3>
                 <div className="form-grid">
                   <div className="form-group full-width">
-                    <label htmlFor="membershipType">Membership Type *</label>
+                    <label htmlFor="membershipType">Membership type *</label>
                     <select
                       id="membershipType"
                       value={formData.membershipDetails.membershipType}
@@ -811,135 +808,35 @@ const MembershipRegistration = ({ selectedPlan }) => {
                         )}
                     </div>
                   </div>
-                  {formData.membershipDetails.membershipType !== "student" && (
-                    <>
-                      <div className="form-group full-width">
-                        <label htmlFor="emergencyName">Spouse Name *</label>
-                        <input
-                          type="text"
-                          id="emergencyName"
-                          value={formData.membershipDetails.emergencyContact.name}
-                          onChange={(e) =>
-                            handleInputChange(
-                              "membershipDetails",
-                              "emergencyContact",
-                              {
-                                ...formData.membershipDetails.emergencyContact,
-                                name: e.target.value,
-                              },
-                            )
-                          }
-                          required
-                          aria-invalid={!!validationErrors.emergencyName}
-                        />
-                        {validationErrors.emergencyName && (
-                          <span className="field-error">
-                            {validationErrors.emergencyName}
-                          </span>
+                  {contactFields.map(([field, label, type]) => {
+                    const id = "contact-" + field;
+                    const props = {
+                      id, required: true, value: contact[field],
+                      onChange: (event) => changeContact(field, event.target.value),
+                      "aria-invalid": !!validationErrors[field],
+                    };
+                    return (
+                      <div className={type === "select" ? "form-group full-width" : "form-group"} key={field}>
+                        <label htmlFor={id}>{label} *</label>
+                        {type === "select" ? (
+                          <select {...props}>
+                            <option value="">Select relationship type</option>
+                            <option value="spouse">Spouse</option>
+                            <option value="parent">Parent</option>
+                            <option value="friend">Friend</option>
+                            <option value="children">Children</option>
+                            <option value="sibling">Sibling</option>
+                            <option value="other">Other</option>
+                          </select>
+                        ) : (
+                          <input {...props} type={type} />
+                        )}
+                        {validationErrors[field] && (
+                          <span className="field-error">{validationErrors[field]}</span>
                         )}
                       </div>
-                      <div className="form-group">
-                        <label htmlFor="emergencyEmail">Spouse Email *</label>
-                        <input
-                          type="email"
-                          id="emergencyEmail"
-                          value={
-                            formData.membershipDetails.emergencyContact.email ||
-                            ""
-                          }
-                          onChange={(e) =>
-                            handleInputChange(
-                              "membershipDetails",
-                              "emergencyContact",
-                              {
-                                ...formData.membershipDetails.emergencyContact,
-                                email: e.target.value,
-                              },
-                            )
-                          }
-                          required
-                          placeholder="spouse@example.com"
-                          aria-invalid={!!validationErrors.emergencyEmail}
-                        />
-                        {validationErrors.emergencyEmail && (
-                          <span className="field-error">
-                            {validationErrors.emergencyEmail}
-                          </span>
-                        )}
-                      </div>
-                    </>
-                  )}
-                  <div
-                    className={`form-group${
-                      formData.membershipDetails.membershipType === "student"
-                        ? " full-width"
-                        : ""
-                    }`}
-                  >
-                    <label htmlFor="emergencyPhone">
-                      {formData.membershipDetails.membershipType === "student"
-                        ? "Emergency Contact *"
-                        : "Spouse Phone *"}
-                    </label>
-                    <input
-                      type="tel"
-                      id="emergencyPhone"
-                      value={formData.membershipDetails.emergencyContact.phone}
-                      onChange={(e) =>
-                        handleInputChange(
-                          "membershipDetails",
-                          "emergencyContact",
-                          {
-                            ...formData.membershipDetails.emergencyContact,
-                            phone: e.target.value,
-                          },
-                        )
-                      }
-                      required
-                      placeholder="123-456-7890"
-                      aria-invalid={!!validationErrors.emergencyPhone}
-                    />
-                    {validationErrors.emergencyPhone && (
-                      <span className="field-error">
-                        {validationErrors.emergencyPhone}
-                      </span>
-                    )}
-                  </div>
-                  {/* <div className="form-group">
-                    <label htmlFor="emergencyRelationship">
-                      Relationship *
-                    </label>
-                    <select
-                      id="emergencyRelationship"
-                      value={
-                        formData.membershipDetails.emergencyContact.relationship
-                      }
-                      onChange={(e) =>
-                        handleInputChange(
-                          "membershipDetails",
-                          "emergencyContact",
-                          {
-                            ...formData.membershipDetails.emergencyContact,
-                            relationship: e.target.value,
-                          },
-                        )
-                      }
-                      required
-                      aria-invalid={!!validationErrors.emergencyRelationship}
-                    >
-                      <option value="">Select Relationship</option>
-                      <option value="spouse">Spouse</option>
-                      <option value="parent">Parent</option>
-                      <option value="friend">Friend</option>
-                      <option value="children">Children</option>
-                      <option value="sibling">Sibling</option>
-                    </select>
-                    {validationErrors.emergencyRelationship && (
-                      <span className="field-error">
-                        {validationErrors.emergencyRelationship}
-                      </span>
-                    )}
-                  </div> */}
+                    );
+                  })}
                 </div>
                 <div className="form-actions">
                   <button
@@ -982,31 +879,11 @@ const MembershipRegistration = ({ selectedPlan }) => {
                     {formData.personalDetails.zipCode}
                   </p>
 
-                  <h4>
-                    {formData.membershipDetails.membershipType === "student"
-                      ? "Membership Details"
-                      : "Spouse Details"}
-                  </h4>
-                  <p>
-                    <strong>Membership Type:</strong>{" "}
-                    {formData.membershipDetails.membershipType}
-                  </p>
-                  {formData.membershipDetails.membershipType === "student" ? (
-                    <p>
-                      <strong>Emergency Contact Phone:</strong>{" "}
-                      {formData.membershipDetails.emergencyContact.phone}
-                    </p>
-                  ) : (
-                    <p>
-                      <strong>Spouse:</strong>{" "}
-                      {formData.membershipDetails.emergencyContact.name}
-                      {" | "}
-                      {formData.membershipDetails.emergencyContact.email}
-                      {" | "}
-                      {formData.membershipDetails.emergencyContact.phone}
-                    </p>
-                  )}
-
+                  <h4>{contactTitle}</h4>
+                  <p><strong>Membership type:</strong> {formData.membershipDetails.membershipType}</p>
+                  {contactFields.map(([field, label]) => (
+                    <p key={field}><strong>{label}:</strong> {contact[field]}</p>
+                  ))}
                   <h4>Payment Details</h4>
                   <p>
                     <strong>Payment Method:</strong>{" "}
