@@ -62,18 +62,6 @@ export const TABLES = {
 
 // Auth helper functions
 export const auth = {
-  // Sign up new user
-  async signUp(email, password, userData = {}) {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: userData
-      }
-    })
-    return { data, error }
-  },
-
   // Sign in user
   async signIn(email, password) {
     const { data, error } = await supabase.auth.signInWithPassword({

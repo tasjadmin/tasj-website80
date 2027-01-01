@@ -114,8 +114,6 @@ export default function Member() {
         result = await auth.resetPasswordForEmail(address, { redirectTo: origin + '/member/reset' });
       } else if (mode === 'reset') {
         result = await auth.updateUser({ password });
-      } else if (mode === 'setup') {
-        result = await auth.signUp({ email: address, password, options: { emailRedirectTo: origin + '/member' } });
       } else {
         result = await auth.signInWithPassword({ email: address, password });
       }
@@ -123,7 +121,6 @@ export default function Member() {
       if (error) {
         if (error.code === 'over_email_send_rate_limit') setMessage('TASJ has reached its email limit. No email was sent. Please try again in an hour.');
         else if (error.status === 429) setMessage('Too many requests. Please wait before trying again.');
-        else if (error.code === 'user_already_exists') setMessage('If you already have an account, sign in or use Forgot password?');
         else if (error.code === 'user_not_found') setMessage('email is not registered');
         else if (error.code === 'invalid_credentials') setMessage('email is not registered or the password is incorrect');
         else if (error.code === 'email_not_confirmed') setMessage('Check your email to confirm your account first.');
@@ -131,16 +128,7 @@ export default function Member() {
         else setMessage('Could not complete your request. Please try again later.');
         return;
       }
-      if (mode === 'forgot') setNotice('A reset email is only sent for an existing account. Check your inbox and spam folder. If you have never signed in, use Set up a password.');
-      if (mode === 'setup' && !result.data.session) {
-        form.reset();
-        if (result.data.user?.identities?.length === 0) {
-          changeMode('forgot');
-          setNotice('An existing account won’t receive a new signup email. Use the reset form below if you already registered.');
-        } else {
-          setNotice('Check your inbox to confirm your account. Existing accounts do not receive another signup email.');
-        }
-      }
+      if (mode === 'forgot') setNotice('If you have a login account, check your inbox and spam folder for a password reset link.');
       if (mode === 'reset') {
         changeMode('login');
         setNotice('Your password has been updated.');
@@ -162,7 +150,6 @@ export default function Member() {
 
   const reset = mode === 'reset';
   const forgot = mode === 'forgot';
-  const setup = mode === 'setup';
   const login = mode === 'login';
   const alerts = <>{message && <p className="mp-error" role="alert">{message}</p>}
     {notice && <p className="mp-notice" role="status">{notice}</p>}</>;
@@ -179,9 +166,8 @@ export default function Member() {
   } else {
     body = <section className="mp-login">
       <span className="mp-label">TASJ membership</span>
-      <h1>{forgot ? 'Forgot password?' : reset ? 'Reset password' : setup ? 'Set up a password' : 'Member login'}</h1>
+      <h1>{forgot ? 'Forgot password?' : reset ? 'Reset password' : 'Member login'}</h1>
       <p>{forgot ? 'Enter your membership email to receive a password reset link.' :
-        setup ? 'Use the email on your membership and confirm your account by email.' :
         reset ? (userId ? 'Choose a new password for your account.' : 'This link is invalid or expired. Request a new reset link.') :
         'Sign in to view your personal details and event history.'}</p>
       {reset && !userId ? <button onClick={() => changeMode('forgot')}>Request a new link</button> :
@@ -204,15 +190,13 @@ export default function Member() {
         {login && <button type="button" className="mp-text mp-forgot" disabled={sending}
           onClick={() => changeMode('forgot')}>Forgot password?</button>}
         <button type="submit" disabled={sending}>{sending ? 'Please wait…' : forgot ? 'Send reset link' :
-          reset ? 'Save new password' : setup ? 'Create password' : 'Sign in'}</button>
+          reset ? 'Save new password' : 'Sign in'}</button>
       </form>}
       {login ? <>
         <p>First time here? Click Forgot password.</p>
         <p>New to TASJ? <Link to="/membership">Become a member</Link></p>
         {sample && <button className="mp-sample" disabled={sending} onClick={() => {changeMode('login'); setDemo(true);}}>Preview sample profile →</button>}
       </> : <>
-        {setup && <p><button className="mp-text" disabled={sending} onClick={() => changeMode('forgot')}>Forgot password?</button></p>}
-        {forgot && <p><button className="mp-text" disabled={sending} onClick={() => changeMode('setup')}>Set up a password</button></p>}
         <button className="mp-text" disabled={sending} onClick={() => reset && userId ? logout() : changeMode('login')}>Back to login</button>
       </>}
     </section>;

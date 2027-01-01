@@ -9,7 +9,7 @@ jest.mock('react-router-dom', () => {
   return jest.requireActual('react-router');
 });
 jest.mock('../lib/supabase', () => ({supabase:{auth:{
-  onAuthStateChange:jest.fn(), signInWithPassword:jest.fn(), resetPasswordForEmail:jest.fn(), updateUser:jest.fn(), signUp:jest.fn()
+  onAuthStateChange:jest.fn(), signInWithPassword:jest.fn(), resetPasswordForEmail:jest.fn(), updateUser:jest.fn()
 },rpc:jest.fn()}}));
 const auth = supabase.auth;
 function mount(session=null){
@@ -48,17 +48,13 @@ test('reports the provider email limit',async()=>{
   fireEvent.click(screen.getByText('Send reset link'));
   expect((await screen.findByRole('alert')).textContent).toContain('No email was sent');
 });
-test('repeated signup offers password recovery without sending automatically',async()=>{
+test('first-time guidance leads to recovery and back to login',()=>{
   mount();
-  auth.signUp.mockResolvedValue({data:{user:{identities:[]}}});
   expect(screen.getByText('First time here? Click Forgot password.').tagName).toBe('P');
-  expect(screen.queryByText('Set up a password')).toBeNull();
   fireEvent.click(screen.getByText('Forgot password?'));
-  fireEvent.click(screen.getByText('Set up a password'));
-  fill('Membership email','member@example.org');
-  fill('New password','sample-only');
-  fireEvent.click(screen.getByText('Create password'));
-  await screen.findByText('Send reset link');
+  expect(screen.getAllByRole('button').map(button=>button.textContent)).toEqual(['Send reset link','Back to login']);
+  fireEvent.click(screen.getByText('Back to login'));
+  expect(screen.getByText('Sign in')).toBeTruthy();
   expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
 });
 test('recovery updates password and returns to profile',async()=>{
