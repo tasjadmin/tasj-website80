@@ -324,7 +324,9 @@ const MembershipRegistration = ({ selectedPlan }) => {
         // Create new member
         const { error } = await db.createMember(memberData);
         if (error) {
-          setSubmitError(error.message);
+          setSubmitError(error.code === '23505'
+            ? 'This email is already registered. Please sign in through Member Login before renewing.'
+            : error.message);
           setIsSubmitting(false);
           return;
         }
