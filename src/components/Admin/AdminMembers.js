@@ -46,6 +46,7 @@ const AdminMembers = () => {
     state: "",
     zipCode: "",
     emergencyName: "",
+    emergencyEmail: "",
     emergencyPhone: "",
     emergencyRelationship: "",
   });
@@ -216,6 +217,7 @@ const AdminMembers = () => {
       purchaseDate: "",
       expiryDate: "",
       emergencyName: "",
+      emergencyEmail: "",
       emergencyPhone: "",
       emergencyRelationship: "",
       transactionId: "",
@@ -251,6 +253,7 @@ const AdminMembers = () => {
         ? new Date(m.expiry_date).toISOString().split("T")[0]
         : "",
       emergencyName: ec.name || "",
+      emergencyEmail: ec.email || "",
       emergencyPhone: ec.phone || "",
       emergencyRelationship: ec.relationship || "",
       transactionId: m.transaction_id || "",
@@ -314,6 +317,7 @@ const AdminMembers = () => {
         expiry_date: formData.expiryDate || null,
         emergency_contact: {
           name: formData.emergencyName || null,
+          email: formData.emergencyEmail || null,
           phone: formData.emergencyPhone || null,
           relationship: formData.emergencyRelationship || null,
         },
