@@ -10,6 +10,7 @@ import "./MembershipRegistration.css";
 const MembershipRegistration = ({ selectedPlan }) => {
   const { settings } = useSettings();
   const location = useLocation();
+  console.log(location, "Location Object");
   // eslint-disable-next-line no-unused-vars
   const navigate = useNavigate();
   const [ref, inView] = useInView({
@@ -32,8 +33,10 @@ const MembershipRegistration = ({ selectedPlan }) => {
   const [formData, setFormData] = useState(() => {
     try {
       const savedData = localStorage.getItem("tasj_membership_reg_data");
+      console.log(savedData, "36 savedData");
       if (savedData) {
         const parsed = JSON.parse(savedData);
+        console.log("Initializing formData from localStorage", parsed);
         return { ...parsed };
       }
     } catch (e) { }
@@ -59,7 +62,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
           // relationship: "",
         },
       },
-      paymentMethod: "card", // card, zelle, venmo
+      paymentMethod: "zelle", // card, zelle, venmo
       transactionRef: "",
       paidAmount: "",
       paymentNote: "",
@@ -89,7 +92,10 @@ const MembershipRegistration = ({ selectedPlan }) => {
   const [validationErrors, setValidationErrors] = useState({});
 
   useEffect(() => {
+      console.log("Effect ran, search =", location.search);
+
     const params = new URLSearchParams(location.search);
+    console.log(params, "Params Output");
     const plan = params.get("plan");
     if (plan === "student" || plan === "yearly" || plan === "lifetime" || plan === "life_donor") {
       setFormData((prev) => ({
@@ -119,9 +125,11 @@ const MembershipRegistration = ({ selectedPlan }) => {
     }
   }, [selectedPlan]);
 
+  console.log(currentStep, currentStep.toString(), "Current Step");
+
   const steps = [
     { number: 1, title: "Personal Details", completed: currentStep > 1 },
-    { number: 2, title: "Spouse Details", completed: currentStep > 2 },
+    { number: 2, title: "Membership Details", completed: currentStep > 2 },
     { number: 3, title: "Review & Submit", completed: false },
   ];
 
@@ -199,17 +207,19 @@ const MembershipRegistration = ({ selectedPlan }) => {
       }
     } else if (step === 2) {
       // Membership details validation
-      if (!formData.membershipDetails.emergencyContact.name.trim()) {
-        errors.emergencyName = "Emergency contact name is required";
-      }
-      if (!formData.membershipDetails.emergencyContact.email?.trim()) {
-        errors.emergencyEmail = "Spouse email is required";
-      } else if (
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-          formData.membershipDetails.emergencyContact.email,
-        )
-      ) {
-        errors.emergencyEmail = "Please enter a valid email address";
+      if (formData.membershipDetails.membershipType !== "student") {
+        if (!formData.membershipDetails.emergencyContact.name.trim()) {
+          errors.emergencyName = "Emergency contact name is required";
+        }
+        if (!formData.membershipDetails.emergencyContact.email?.trim()) {
+          errors.emergencyEmail = "Spouse email is required";
+        } else if (
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+            formData.membershipDetails.emergencyContact.email,
+          )
+        ) {
+          errors.emergencyEmail = "Please enter a valid email address";
+        }
       }
       if (!formData.membershipDetails.emergencyContact.phone.trim()) {
         errors.emergencyPhone = "Emergency contact phone is required";
@@ -471,7 +481,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                         relationship: "",
                       },
                     },
-                    paymentMethod: "card",
+                    paymentMethod: "zelle",
                     transactionRef: "",
                     paidAmount: "",
                     paymentNote: "",
@@ -487,6 +497,8 @@ const MembershipRegistration = ({ selectedPlan }) => {
       </section>
     );
   }
+
+  console.log("submitError:", JSON.stringify(submitError));
 
   return (
     <section
@@ -753,7 +765,11 @@ const MembershipRegistration = ({ selectedPlan }) => {
 
             {currentStep === 2 && (
               <div className="form-step">
-                <h3>Spouse Details</h3>
+                <h3>
+                  {formData.membershipDetails.membershipType === "student"
+                    ? "Membership Details"
+                    : "Spouse Details"}
+                </h3>
                 <div className="form-grid">
                   <div className="form-group full-width">
                     <label htmlFor="membershipType">Membership Type *</label>
@@ -793,64 +809,75 @@ const MembershipRegistration = ({ selectedPlan }) => {
                         )}
                     </div>
                   </div>
-                  <div className="form-group full-width">
-                    <label htmlFor="emergencyName">
-                      Spouse Name *
-                    </label>
-                    <input
-                      type="text"
-                      id="emergencyName"
-                      value={formData.membershipDetails.emergencyContact.name}
-                      onChange={(e) =>
-                        handleInputChange(
-                          "membershipDetails",
-                          "emergencyContact",
-                          {
-                            ...formData.membershipDetails.emergencyContact,
-                            name: e.target.value,
-                          },
-                        )
-                      }
-                      required
-                      aria-invalid={!!validationErrors.emergencyName}
-                    />
-                    {validationErrors.emergencyName && (
-                      <span className="field-error">
-                        {validationErrors.emergencyName}
-                      </span>
-                    )}
-                  </div>
-                    <div className="form-group">
-                      <label htmlFor="emergencyEmail">
-                        Spouse Email *
-                      </label>
-                      <input
-                        type="email"
-                        id="emergencyEmail"
-                        value={formData.membershipDetails.emergencyContact.email || ""}
-                        onChange={(e) =>
-                          handleInputChange(
-                            "membershipDetails",
-                            "emergencyContact",
-                            {
-                              ...formData.membershipDetails.emergencyContact,
-                              email: e.target.value,
-                            },
-                          )
-                        }
-                        required
-                        placeholder="spouse@example.com"
-                        aria-invalid={!!validationErrors.emergencyEmail}
-                      />
-                      {validationErrors.emergencyEmail && (
-                        <span className="field-error">
-                          {validationErrors.emergencyEmail}
-                        </span>
-                      )}
-                    </div>
-                  <div className="form-group">
+                  {formData.membershipDetails.membershipType !== "student" && (
+                    <>
+                      <div className="form-group full-width">
+                        <label htmlFor="emergencyName">Spouse Name *</label>
+                        <input
+                          type="text"
+                          id="emergencyName"
+                          value={formData.membershipDetails.emergencyContact.name}
+                          onChange={(e) =>
+                            handleInputChange(
+                              "membershipDetails",
+                              "emergencyContact",
+                              {
+                                ...formData.membershipDetails.emergencyContact,
+                                name: e.target.value,
+                              },
+                            )
+                          }
+                          required
+                          aria-invalid={!!validationErrors.emergencyName}
+                        />
+                        {validationErrors.emergencyName && (
+                          <span className="field-error">
+                            {validationErrors.emergencyName}
+                          </span>
+                        )}
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="emergencyEmail">Spouse Email *</label>
+                        <input
+                          type="email"
+                          id="emergencyEmail"
+                          value={
+                            formData.membershipDetails.emergencyContact.email ||
+                            ""
+                          }
+                          onChange={(e) =>
+                            handleInputChange(
+                              "membershipDetails",
+                              "emergencyContact",
+                              {
+                                ...formData.membershipDetails.emergencyContact,
+                                email: e.target.value,
+                              },
+                            )
+                          }
+                          required
+                          placeholder="spouse@example.com"
+                          aria-invalid={!!validationErrors.emergencyEmail}
+                        />
+                        {validationErrors.emergencyEmail && (
+                          <span className="field-error">
+                            {validationErrors.emergencyEmail}
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  <div
+                    className={`form-group${
+                      formData.membershipDetails.membershipType === "student"
+                        ? " full-width"
+                        : ""
+                    }`}
+                  >
                     <label htmlFor="emergencyPhone">
-                      Spouse Phone *
+                      {formData.membershipDetails.membershipType === "student"
+                        ? "Emergency Contact *"
+                        : "Spouse Phone *"}
                     </label>
                     <input
                       type="tel"
@@ -953,26 +980,35 @@ const MembershipRegistration = ({ selectedPlan }) => {
                     {formData.personalDetails.zipCode}
                   </p>
 
-                  <h4>Spouse Details</h4>
+                  <h4>
+                    {formData.membershipDetails.membershipType === "student"
+                      ? "Membership Details"
+                      : "Spouse Details"}
+                  </h4>
                   <p>
                     <strong>Membership Type:</strong>{" "}
                     {formData.membershipDetails.membershipType}
                   </p>
-                  <p>
-                    <strong>Spouse:</strong>{" "}
-                    {formData.membershipDetails.emergencyContact.name}
-                    {" | "}
-                    {formData.membershipDetails.emergencyContact.email}
-                    {" | "}
-                    {formData.membershipDetails.emergencyContact.phone}
-                  </p>
+                  {formData.membershipDetails.membershipType === "student" ? (
+                    <p>
+                      <strong>Emergency Contact Phone:</strong>{" "}
+                      {formData.membershipDetails.emergencyContact.phone}
+                    </p>
+                  ) : (
+                    <p>
+                      <strong>Spouse:</strong>{" "}
+                      {formData.membershipDetails.emergencyContact.name}
+                      {" | "}
+                      {formData.membershipDetails.emergencyContact.email}
+                      {" | "}
+                      {formData.membershipDetails.emergencyContact.phone}
+                    </p>
+                  )}
 
                   <h4>Payment Details</h4>
                   <p>
                     <strong>Payment Method:</strong>{" "}
-                    {formData.paymentMethod === "card"
-                      ? "Card"
-                      : formData.paymentMethod === "zelle"
+                    {formData.paymentMethod === "zelle"
                         ? "Zelle"
                         : formData.paymentMethod === "venmo"
                           ? "Venmo"
