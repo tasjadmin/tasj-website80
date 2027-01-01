@@ -207,7 +207,7 @@ export default function Member() {
           reset ? 'Save new password' : setup ? 'Create password' : 'Sign in'}</button>
       </form>}
       {login ? <>
-        <p>First time here? <button className="mp-text" disabled={sending} onClick={() => changeMode('setup')}>Set up a password</button></p>
+        <p>First time here? Click Forgot password.</p>
         <p>New to TASJ? <Link to="/membership">Become a member</Link></p>
         {sample && <button className="mp-sample" disabled={sending} onClick={() => {changeMode('login'); setDemo(true);}}>Preview sample profile →</button>}
       </> : <>

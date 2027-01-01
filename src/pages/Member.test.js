@@ -51,6 +51,9 @@ test('reports the provider email limit',async()=>{
 test('repeated signup offers password recovery without sending automatically',async()=>{
   mount();
   auth.signUp.mockResolvedValue({data:{user:{identities:[]}}});
+  expect(screen.getByText('First time here? Click Forgot password.').tagName).toBe('P');
+  expect(screen.queryByText('Set up a password')).toBeNull();
+  fireEvent.click(screen.getByText('Forgot password?'));
   fireEvent.click(screen.getByText('Set up a password'));
   fill('Membership email','member@example.org');
   fill('New password','sample-only');
