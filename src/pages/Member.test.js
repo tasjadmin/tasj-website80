@@ -31,8 +31,22 @@ test('unknown email appears above membership email', async()=>{
   expect(alert.textContent).toBe('email is not registered');
   expect(alert.nextElementSibling.textContent).toBe('Membership email');
 });
+test.each([
+  [{data:false}, 'could not find email entered, try entering valid email.'],
+  [{error:{message:'unavailable'}}, 'Could not check your membership email. Please try again later.']
+])('blocks recovery when membership lookup returns %j',async(result,message)=>{
+  mount();
+  supabase.rpc.mockResolvedValueOnce(result);
+  fireEvent.click(screen.getByText('Forgot password?'));
+  fill('Membership email','Missing@Example.org');
+  fireEvent.click(screen.getByText('Send reset link'));
+  expect((await screen.findByRole('alert')).textContent).toBe(message);
+  expect(supabase.rpc).toHaveBeenCalledWith('member_email_exists',{query_email:'missing@example.org'});
+  expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+});
 test('forgot password requests a reset link',async()=>{
   mount();
+  supabase.rpc.mockResolvedValueOnce({data:true});
   auth.resetPasswordForEmail.mockResolvedValue({error:null});
   fireEvent.click(screen.getByText('Forgot password?'));
   fill('Membership email','member@example.org');
@@ -42,6 +56,7 @@ test('forgot password requests a reset link',async()=>{
 });
 test('reports the provider email limit',async()=>{
   mount();
+  supabase.rpc.mockResolvedValueOnce({data:true});
   auth.resetPasswordForEmail.mockResolvedValue({error:{status:429,code:'over_email_send_rate_limit'}});
   fireEvent.click(screen.getByText('Forgot password?'));
   fill('Membership email','member@example.org');

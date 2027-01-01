@@ -111,6 +111,15 @@ export default function Member() {
       const origin = window.location.origin;
       let result;
       if (mode === 'forgot') {
+        const { data: exists, error: lookupError } = await supabase.rpc('member_email_exists', { query_email: address });
+        if (lookupError || typeof exists !== 'boolean') {
+          setMessage('Could not check your membership email. Please try again later.');
+          return;
+        }
+        if (!exists) {
+          setMessage('could not find email entered, try entering valid email.');
+          return;
+        }
         result = await auth.resetPasswordForEmail(address, { redirectTo: origin + '/member/reset' });
       } else if (mode === 'reset') {
         result = await auth.updateUser({ password });
