@@ -218,6 +218,13 @@ const MembershipRegistration = ({ selectedPlan }) => {
       if (!errors.phone && !/^\(?\d{3}\)?[-.]?\d{3}[-.]?\d{4}$/.test(contact.phone.replace(/\s/g, ""))) {
         errors.phone = "Please enter a valid phone number";
       }
+      const personal = formData.personalDetails;
+      if (!errors.phone && contact.phone.replace(/\D/g, "") === personal.phone.replace(/\D/g, "")) {
+        errors.phone = "Enter a phone number different from your personal phone number.";
+      }
+      if (!errors.email && contact.email.trim().toLowerCase() === personal.email.trim().toLowerCase()) {
+        errors.email = "Enter an email address different from your personal email address.";
+      }
     }
 
     setValidationErrors(errors);
@@ -267,6 +274,8 @@ const MembershipRegistration = ({ selectedPlan }) => {
         membership_type: formData.membershipDetails.membershipType,
         family_members: formData.membershipDetails.familyMembers,
         emergency_contact: {
+          first_name: contact.firstName.trim(),
+          last_name: contact.lastName.trim(),
           name: [contact.firstName.trim(), contact.lastName.trim()].join(" "),
           phone: contact.phone.trim(),
           email: contact.email.trim(),
@@ -428,7 +437,12 @@ const MembershipRegistration = ({ selectedPlan }) => {
               <h2>Registration Successful!</h2>
               <p>
                 Thank you for joining TASJ. Your membership application has been
-                submitted and is pending approval.
+                submitted and is pending payment and approval.
+              </p>
+              <p>
+                <strong>Your payment options are:</strong><br />
+                Zelle - info@tasj.org<br />
+                Venmo - @TASJTreasury
               </p>
               <div className="success-summary">
                 <p>
