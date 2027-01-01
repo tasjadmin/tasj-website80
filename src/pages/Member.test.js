@@ -9,7 +9,7 @@ jest.mock('react-router-dom', () => {
   return jest.requireActual('react-router');
 });
 jest.mock('../lib/supabase', () => ({supabase:{auth:{
-  onAuthStateChange:jest.fn(), signInWithPassword:jest.fn(), resetPasswordForEmail:jest.fn(), updateUser:jest.fn()
+  onAuthStateChange:jest.fn(), signInWithPassword:jest.fn(), signInWithOtp:jest.fn(), updateUser:jest.fn()
 },rpc:jest.fn()}}));
 const auth = supabase.auth;
 function mount(session=null){
@@ -42,22 +42,22 @@ test.each([
   fireEvent.click(screen.getByText('Send reset link'));
   expect((await screen.findByRole('alert')).textContent).toBe(message);
   expect(supabase.rpc).toHaveBeenCalledWith('member_email_exists',{query_email:'missing@example.org'});
-  expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+  expect(auth.signInWithOtp).not.toHaveBeenCalled();
 });
 test('forgot password requests a reset link',async()=>{
   mount();
   supabase.rpc.mockResolvedValueOnce({data:true});
-  auth.resetPasswordForEmail.mockResolvedValue({error:null});
+  auth.signInWithOtp.mockResolvedValue({error:null});
   fireEvent.click(screen.getByText('Forgot password?'));
   fill('Membership email','member@example.org');
   fireEvent.click(screen.getByText('Send reset link'));
   await screen.findByText('Email sent. Check your inbox and spam folder for a password reset link.');
-  expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('member@example.org',{redirectTo:window.location.origin+'/member/reset'});
+  expect(auth.signInWithOtp).toHaveBeenCalledWith({email:'member@example.org',options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+'/member/reset'}});
 });
 test('reports the provider email limit',async()=>{
   mount();
   supabase.rpc.mockResolvedValueOnce({data:true});
-  auth.resetPasswordForEmail.mockResolvedValue({error:{status:429,code:'over_email_send_rate_limit'}});
+  auth.signInWithOtp.mockResolvedValue({error:{status:429,code:'over_email_send_rate_limit'}});
   fireEvent.click(screen.getByText('Forgot password?'));
   fill('Membership email','member@example.org');
   fireEvent.click(screen.getByText('Send reset link'));
@@ -70,7 +70,7 @@ test('first-time guidance leads to recovery and back to login',()=>{
   expect(screen.getAllByRole('button').map(button=>button.textContent)).toEqual(['Send reset link','Back to login']);
   fireEvent.click(screen.getByText('Back to login'));
   expect(screen.getByText('Sign in')).toBeTruthy();
-  expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+  expect(auth.signInWithOtp).not.toHaveBeenCalled();
 });
 test('a contact sees the linked profile and contact details',async()=>{
   supabase.rpc.mockResolvedValueOnce({data:{first_name:'Casey',email:'casey@example.org',contact_email:'contact@example.org',events:[]}});

@@ -120,7 +120,13 @@ export default function Member() {
           setMessage('could not find email entered, try entering valid email.');
           return;
         }
-        result = await auth.resetPasswordForEmail(address, { redirectTo: origin + '/member/reset' });
+        // Recovery alone silently skips members without an Auth account.
+        // Both new and existing accounts must verify the mailbox before setting a password.
+        const resetOrigin = window.location.hostname.endsWith('.pages.dev') ? 'https://www.tasj.org' : origin;
+        result = await auth.signInWithOtp({
+          email: address,
+          options: { shouldCreateUser: true, emailRedirectTo: resetOrigin + '/member/reset' }
+        });
       } else if (mode === 'reset') {
         result = await auth.updateUser({ password });
       } else {
