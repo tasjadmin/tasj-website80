@@ -44,11 +44,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
       const savedData = localStorage.getItem("tasj_membership_reg_data");
       if (savedData) {
         const parsed = JSON.parse(savedData);
-        const saved = parsed.membershipDetails.emergencyContact || {};
-        const [firstName, ...rest] = (saved.name || "").trim().split(/\s+/);
-        parsed.membershipDetails.emergencyContact = {
-          ...emptyContact, firstName, lastName: rest.join(" "), ...saved,
-        };
+        parsed.membershipDetails.contact = { ...emptyContact, ...parsed.membershipDetails.contact };
         return parsed;
       }
     } catch (e) { }
@@ -66,7 +62,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
       },
       membershipDetails: {
         membershipType: "student",
-        emergencyContact: { ...emptyContact },
+        contact: { ...emptyContact },
       },
       paymentMethod: "zelle", // card, zelle, venmo
       transactionRef: "",
@@ -161,13 +157,13 @@ const MembershipRegistration = ({ selectedPlan }) => {
     }
   };
 
-  const contact = formData.membershipDetails.emergencyContact;
+  const contact = formData.membershipDetails.contact;
   const contactTitle = formData.membershipDetails.membershipType === "student"
     ? "Emergency contact details"
     : "Spouse contact details";
 
   const changeContact = (field, value) => {
-    handleInputChange("membershipDetails", "emergencyContact", { ...contact, [field]: value });
+    handleInputChange("membershipDetails", "contact", { ...contact, [field]: value });
     setValidationErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
@@ -277,14 +273,11 @@ const MembershipRegistration = ({ selectedPlan }) => {
         state: formData.personalDetails.state,
         zip_code: formData.personalDetails.zipCode,
         membership_type: formData.membershipDetails.membershipType,
-        emergency_contact: {
-          first_name: contact.firstName.trim(),
-          last_name: contact.lastName.trim(),
-          name: [contact.firstName.trim(), contact.lastName.trim()].join(" "),
-          phone: contact.phone.trim(),
-          email: contact.email.trim(),
-          relationship: contact.relationship,
-        },
+        contact_first_name: contact.firstName.trim(),
+        contact_last_name: contact.lastName.trim(),
+        contact_phone: contact.phone.trim(),
+        contact_email: contact.email.trim(),
+        contact_relationship: contact.relationship,
         status: "pending",
         payment_status: "pending",
         payment_method: "none",
@@ -319,7 +312,11 @@ const MembershipRegistration = ({ selectedPlan }) => {
           zip_code: memberData.zip_code,
           // If they changed membership type, we update it
           membership_type: memberData.membership_type,
-          emergency_contact: memberData.emergency_contact,
+          contact_first_name: memberData.contact_first_name,
+          contact_last_name: memberData.contact_last_name,
+          contact_phone: memberData.contact_phone,
+          contact_email: memberData.contact_email,
+          contact_relationship: memberData.contact_relationship,
           updated_at: new Date().toISOString(),
           // Only reset payment status if they are not already verified/paid or if it's a new registration cycle
           // We keep their current status if they are just updating info
@@ -492,7 +489,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                     },
                     membershipDetails: {
                       membershipType: "student",
-                      emergencyContact: { ...emptyContact },
+                      contact: { ...emptyContact },
                     },
                     paymentMethod: "zelle",
                     transactionRef: "",

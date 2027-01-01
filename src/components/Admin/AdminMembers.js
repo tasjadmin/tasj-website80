@@ -4,6 +4,11 @@ import { db } from "../../lib/supabase";
 import { sendEmailForMemberShipPaymentConfirmation } from "../../lib/emailService";
 import "./AdminMembers.css";
 
+const contactSummary = (member) => [
+  [member.contact_first_name, member.contact_last_name].filter(Boolean).join(" "),
+  member.contact_relationship, member.contact_phone, member.contact_email,
+].filter(Boolean).join(" · ");
+
 const AdminMembers = () => {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,10 +48,11 @@ const AdminMembers = () => {
     city: "",
     state: "",
     zipCode: "",
-    emergencyName: "",
-    emergencyEmail: "",
-    emergencyPhone: "",
-    emergencyRelationship: "",
+    contact_first_name: "",
+    contact_last_name: "",
+    contact_phone: "",
+    contact_email: "",
+    contact_relationship: "",
   });
   const [formErrors, setFormErrors] = useState({});
 
@@ -214,10 +220,11 @@ const AdminMembers = () => {
       zipCode: "",
       purchaseDate: "",
       expiryDate: "",
-      emergencyName: "",
-      emergencyEmail: "",
-      emergencyPhone: "",
-      emergencyRelationship: "",
+      contact_first_name: "",
+      contact_last_name: "",
+      contact_phone: "",
+      contact_email: "",
+      contact_relationship: "",
       transactionId: "",
     });
     setFormErrors({});
@@ -233,7 +240,6 @@ const AdminMembers = () => {
       m.first_name && m.last_name
         ? `${m.first_name} ${m.last_name}`
         : m.name || "";
-    const ec = m.emergency_contact || {};
     setEditingMemberId(m.id);
     setFormData({
       fullName,
@@ -250,10 +256,11 @@ const AdminMembers = () => {
       expiryDate: m.expiry_date
         ? new Date(m.expiry_date).toISOString().split("T")[0]
         : "",
-      emergencyName: ec.name || "",
-      emergencyEmail: ec.email || "",
-      emergencyPhone: ec.phone || "",
-      emergencyRelationship: ec.relationship || "",
+      contact_first_name: m.contact_first_name || "",
+      contact_last_name: m.contact_last_name || "",
+      contact_phone: m.contact_phone || "",
+      contact_email: m.contact_email || "",
+      contact_relationship: m.contact_relationship || "",
       transactionId: m.transaction_id || "",
     });
     setFormErrors({});
@@ -313,12 +320,11 @@ const AdminMembers = () => {
         zip_code: formData.zipCode || null,
         membership_start_date: formData.purchaseDate || null,
         expiry_date: formData.expiryDate || null,
-        emergency_contact: {
-          name: formData.emergencyName || null,
-          email: formData.emergencyEmail || null,
-          phone: formData.emergencyPhone || null,
-          relationship: formData.emergencyRelationship || null,
-        },
+        contact_first_name: formData.contact_first_name.trim() || null,
+        contact_last_name: formData.contact_last_name.trim() || null,
+        contact_phone: formData.contact_phone.trim() || null,
+        contact_email: formData.contact_email.trim() || null,
+        contact_relationship: formData.contact_relationship.trim() || null,
         transaction_id: formData.transactionId ? formData.transactionId.trim() : null,
       };
 
@@ -466,7 +472,7 @@ const AdminMembers = () => {
       "Phone",
       "Membership Type",
       "Address",
-      "Emergency Contact",
+      "Membership Contact",
       "Status",
       "Created",
     ];
@@ -482,9 +488,6 @@ const AdminMembers = () => {
       const addr = [m.address, m.city, m.state, m.zip_code]
         .filter(Boolean)
         .join(", ");
-      const emergency = m.emergency_contact
-        ? `${m.emergency_contact.name || ""} (${m.emergency_contact.relationship || ""}) ${m.emergency_contact.phone || ""}`
-        : "";
       const created = m.created_at
         ? new Date(m.created_at).toLocaleDateString("en-US", {
           year: "numeric",
@@ -498,7 +501,7 @@ const AdminMembers = () => {
         m.phone || "",
         m.membership_type || "",
         addr,
-        emergency,
+        contactSummary(m),
         m.status || "pending",
         created,
       ]
@@ -1006,10 +1009,6 @@ const AdminMembers = () => {
                   ]
                     .filter(Boolean)
                     .join(", ");
-                  // eslint-disable-next-line no-unused-vars
-                  const emergency = member.emergency_contact
-                    ? `${member.emergency_contact.name || "N/A"} (${member.emergency_contact.relationship || "—"}) - ${member.emergency_contact.phone || "—"}`
-                    : "—";
                   const statusValue = (
                     member.status || "pending"
                   ).toLowerCase();
@@ -1913,36 +1912,36 @@ const AdminMembers = () => {
                 </div>
               </div>
 
-              {/* Emergency Contact Section */}
+              {/* Membership Contact Section */}
               <div className="form-section">
-                <h3 className="form-section-title">Emergency Contact</h3>
-                <div className="form-field">
-                  <label htmlFor="emergency-name">Contact Name</label>
-                  <input
-                    id="emergency-name"
-                    name="emergencyName"
-                    type="text"
-                    value={formData.emergencyName}
-                    onChange={handleFormChange}
-                  />
-                </div>
+                <h3 className="form-section-title">Membership Contact</h3>
+                {["first_name", "last_name", "email"].map((field) => (
+                  <div className="form-field" key={field}>
+                    <label htmlFor={"contact_" + field}>
+                      {{ first_name: "First name", last_name: "Last name", email: "Email address" }[field]}
+                    </label>
+                    <input id={"contact_" + field} name={"contact_" + field}
+                      type={field === "email" ? "email" : "text"}
+                      value={formData["contact_" + field]} onChange={handleFormChange} />
+                  </div>
+                ))}
                 <div className="form-grid-2">
                   <div className="form-field">
-                    <label htmlFor="emergency-phone">Phone</label>
+                    <label htmlFor="contact-phone">Phone</label>
                     <input
-                      id="emergency-phone"
-                      name="emergencyPhone"
+                      id="contact-phone"
+                      name="contact_phone"
                       type="text"
-                      value={formData.emergencyPhone}
+                      value={formData.contact_phone}
                       onChange={handleFormChange}
                     />
                   </div>
                   <div className="form-field">
-                    <label htmlFor="emergency-relationship">Relationship</label>
+                    <label htmlFor="contact-relationship">Relationship</label>
                     <select
-                      id="emergency-relationship"
-                      name="emergencyRelationship"
-                      value={formData.emergencyRelationship}
+                      id="contact-relationship"
+                      name="contact_relationship"
+                      value={formData.contact_relationship}
                       onChange={handleFormChange}
                     >
                       <option value="">Select Relationship</option>
@@ -1951,9 +1950,9 @@ const AdminMembers = () => {
                       <option value="friend">Friend</option>
                       <option value="children">Children</option>
                       <option value="sibling">Sibling</option>
-                      {formData.emergencyRelationship && 
-                       !['spouse', 'parent', 'friend', 'children', 'sibling', ''].includes(formData.emergencyRelationship.toLowerCase()) && (
-                        <option value={formData.emergencyRelationship}>{formData.emergencyRelationship}</option>
+                      {formData.contact_relationship &&
+                       !['spouse', 'parent', 'friend', 'children', 'sibling', ''].includes(formData.contact_relationship.toLowerCase()) && (
+                        <option value={formData.contact_relationship}>{formData.contact_relationship}</option>
                       )}
                     </select>
                   </div>
@@ -2093,11 +2092,9 @@ const AdminMembers = () => {
                 </div>
               </div>
               <div className="form-field">
-                <label>Emergency Contact</label>
+                <label>Membership Contact</label>
                 <div>
-                  {viewMember.emergency_contact
-                    ? `${viewMember.emergency_contact.name || ""} (${viewMember.emergency_contact.relationship || ""}) ${viewMember.emergency_contact.phone || ""}`
-                    : "—"}
+                  {contactSummary(viewMember) || "—"}
                 </div>
               </div>
 

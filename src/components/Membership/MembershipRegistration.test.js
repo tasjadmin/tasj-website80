@@ -13,7 +13,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("tasj_membership_reg_data", JSON.stringify({
     personalDetails: { firstName: "Pat", lastName: "Lee", email: "pat@example.org", phone: "(202) 555-0134" },
-    membershipDetails: { membershipType: "student", emergencyContact: {} },
+    membershipDetails: { membershipType: "student", contact: {} },
   }));
   localStorage.setItem("tasj_membership_reg_step", "2");
   render(<MembershipRegistration />);
@@ -54,7 +54,8 @@ test("validates the email, reviews the contact and saves it separately from the 
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByText("Register Membership"));
   await waitFor(() => expect(db.createMember).toHaveBeenCalledWith(expect.objectContaining({
-    emergency_contact: { first_name: "Casey", last_name: "Lee", name: "Casey Lee", email: "casey@example.org", phone: "202-555-0123", relationship: "parent" }
+    contact_first_name: "Casey", contact_last_name: "Lee", contact_email: "casey@example.org",
+    contact_phone: "202-555-0123", contact_relationship: "parent"
   })));
   expect(await screen.findByText(/pending payment and approval/)).toBeTruthy();
   expect(screen.getByText(/Zelle - info@tasj.org/).textContent).toContain("Venmo - @TASJTreasury");
