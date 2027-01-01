@@ -51,7 +51,7 @@ test('forgot password requests a reset link',async()=>{
   fireEvent.click(screen.getByText('Forgot password?'));
   fill('Membership email','member@example.org');
   fireEvent.click(screen.getByText('Send reset link'));
-  await screen.findByText(/check your inbox/i);
+  await screen.findByText('Email sent. Check your inbox and spam folder for a password reset link.');
   expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('member@example.org',{redirectTo:window.location.origin+'/member/reset'});
 });
 test('reports the provider email limit',async()=>{

@@ -137,7 +137,7 @@ export default function Member() {
         else setMessage('Could not complete your request. Please try again later.');
         return;
       }
-      if (mode === 'forgot') setNotice('If you have a login account, check your inbox and spam folder for a password reset link.');
+      if (mode === 'forgot') setNotice('Email sent. Check your inbox and spam folder for a password reset link.');
       if (mode === 'reset') {
         changeMode('login');
         setNotice('Your password has been updated.');
