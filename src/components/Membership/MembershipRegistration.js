@@ -66,7 +66,6 @@ const MembershipRegistration = ({ selectedPlan }) => {
       },
       membershipDetails: {
         membershipType: "student",
-        familyMembers: [],
         emergencyContact: { ...emptyContact },
       },
       paymentMethod: "zelle", // card, zelle, venmo
@@ -278,7 +277,6 @@ const MembershipRegistration = ({ selectedPlan }) => {
         state: formData.personalDetails.state,
         zip_code: formData.personalDetails.zipCode,
         membership_type: formData.membershipDetails.membershipType,
-        family_members: formData.membershipDetails.familyMembers,
         emergency_contact: {
           first_name: contact.firstName.trim(),
           last_name: contact.lastName.trim(),
@@ -321,7 +319,6 @@ const MembershipRegistration = ({ selectedPlan }) => {
           zip_code: memberData.zip_code,
           // If they changed membership type, we update it
           membership_type: memberData.membership_type,
-          family_members: memberData.family_members,
           emergency_contact: memberData.emergency_contact,
           updated_at: new Date().toISOString(),
           // Only reset payment status if they are not already verified/paid or if it's a new registration cycle
@@ -444,7 +441,7 @@ const MembershipRegistration = ({ selectedPlan }) => {
                 Thank you for joining TASJ. Your membership application has been
                 submitted and is pending payment and approval.
               </p>
-              <p>
+              <p className="membership-payment-options">
                 <strong>Your payment options are:</strong><br />
                 Zelle - info@tasj.org<br />
                 Venmo - @TASJTreasury
@@ -495,7 +492,6 @@ const MembershipRegistration = ({ selectedPlan }) => {
                     },
                     membershipDetails: {
                       membershipType: "student",
-                      familyMembers: [],
                       emergencyContact: { ...emptyContact },
                     },
                     paymentMethod: "zelle",

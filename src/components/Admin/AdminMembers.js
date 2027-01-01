@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { db } from "../../lib/supabase";
 import { sendEmailForMemberShipPaymentConfirmation } from "../../lib/emailService";
 import "./AdminMembers.css";
-import ImageLightbox from "../ImageLightbox";
 
 const AdminMembers = () => {
   const [members, setMembers] = useState([]);
@@ -18,7 +17,6 @@ const AdminMembers = () => {
   const [editingMemberId, setEditingMemberId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState(null);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -1624,16 +1622,6 @@ const AdminMembers = () => {
                               <td className="m-amount">${amount.toFixed(2)}</td>
                               <td>
                                 <div className="action-row">
-                                  {m.payment_screenshot_url && (
-                                    <button
-                                      onClick={() =>
-                                        setLightboxImage(m.payment_screenshot_url)
-                                      }
-                                      className="btn-proof"
-                                    >
-                                      Proof
-                                    </button>
-                                  )}
                                   <button
                                     onClick={() => handleOpenEditModal(m)}
                                     className="btn-edit-sm"
@@ -2169,22 +2157,6 @@ const AdminMembers = () => {
                     <div>{viewMember.payment_note || "—"}</div>
                   </div>
                 </div>
-                {viewMember.payment_screenshot_url && (
-                  <div className="form-field" style={{ marginTop: "10px" }}>
-                    <label>Payment Proof</label>
-                    <div>
-                      <button
-                        type="button"
-                        className="btn-tap-to-view"
-                        onClick={() =>
-                          setLightboxImage(viewMember.payment_screenshot_url)
-                        }
-                      >
-                        Tap to View Proof
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
               <div className="modal-actions">
                 <button
@@ -2200,13 +2172,6 @@ const AdminMembers = () => {
         </div>
       )}
 
-      {lightboxImage && (
-        <ImageLightbox
-          imageUrl={lightboxImage}
-          altText="Payment Proof"
-          onClose={() => setLightboxImage(null)}
-        />
-      )}
     </div>
   );
 };

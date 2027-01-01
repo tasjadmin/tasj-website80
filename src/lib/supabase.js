@@ -117,7 +117,7 @@ export const db = {
   async getMembersLite() {
     const { data, error } = await supabase
       .from(TABLES.MEMBERS)
-      .select('id, first_name, last_name, email, phone, membership_type, address, city, state, zip_code, emergency_contact, status, payment_status, payment_method, committee, role, created_at, expiry_date, membership_start_date, expected_amount, paid_amount, payment_note, payment_screenshot_url, transaction_id')
+      .select('id, first_name, last_name, email, phone, membership_type, address, city, state, zip_code, emergency_contact, status, payment_status, payment_method, committee, role, created_at, expiry_date, membership_start_date, expected_amount, paid_amount, payment_note, transaction_id')
       .order('created_at', { ascending: false })
     return { data, error }
   },
