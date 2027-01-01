@@ -60,7 +60,7 @@ const MembershipPayment = () => {
                 setLoading(true);
                 const { data: memberData, error: memberError } = await db.getMemberById(id);
                 if (memberError || !memberData) {
-                    throw new Error('Could not find membership details. Link may be invalid.');
+                    throw new Error('Open this link in the tab where you registered, or sign in with your membership email and reopen the link.');
                 }
 
                 setMember(memberData);

@@ -12,6 +12,7 @@ const About = lazy(() => import('./pages/About'));
 const Events = lazy(() => import('./pages/Events'));
 const EventDetail = lazy(() => import('./pages/EventDetail'));
 const Membership = lazy(() => import('./pages/Membership'));
+const Member = lazy(() => import('./pages/Member'));
 const Leadership = lazy(() => import('./pages/Leadership'));
 const EventPayment = lazy(() => import('./pages/EventPayment'));
 const MembershipPayment = lazy(() => import('./pages/MembershipPayment'));
@@ -44,6 +45,8 @@ function App() {
                     <Route path="/events" element={<Events />} />
                     <Route path="/events/:id" element={<EventDetail />} />
                     <Route path="/membership" element={<Membership />} />
+                    <Route path="/member" element={<Member />} />
+                    <Route path="/member/reset" element={<Member />} />
                     <Route path="/leadership" element={<Leadership />} />
                     <Route path="/event-payment/:id" element={<EventPayment />} />
                     <Route path="/membership-payment/:id" element={<MembershipPayment />} />
