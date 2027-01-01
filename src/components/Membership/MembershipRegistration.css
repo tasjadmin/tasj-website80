@@ -266,6 +266,11 @@
   margin: 0 auto 20px;
 }
 
+.membership-registration-section .success-message p.membership-payment-options,
+.membership-registration-section .success-message p.membership-payment-options strong {
+  color: #000080;
+}
+
 .success-message h2 {
   color: #28a745;
   margin-bottom: 15px;
