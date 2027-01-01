@@ -72,6 +72,13 @@ test('first-time guidance leads to recovery and back to login',()=>{
   expect(screen.getByText('Sign in')).toBeTruthy();
   expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
 });
+test('a contact sees the linked profile and contact details',async()=>{
+  supabase.rpc.mockResolvedValueOnce({data:{first_name:'Casey',email:'casey@example.org',contact_email:'contact@example.org',events:[]}});
+  mount({user:{id:'contact'}});
+  await screen.findByText('casey@example.org');
+  expect(screen.getByText('contact@example.org')).toBeTruthy();
+  expect(screen.getByText('Events attended')).toBeTruthy();
+});
 test('recovery updates password and returns to profile',async()=>{
   window.history.replaceState(null,'','/member/reset');
   supabase.rpc.mockResolvedValue({data:{first_name:'Test',events:[]}});

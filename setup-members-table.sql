@@ -17,7 +17,11 @@ CREATE TABLE IF NOT EXISTS members (
   zip_code VARCHAR(10),
   membership_type VARCHAR(50) NOT NULL DEFAULT 'individual',
   family_members JSONB DEFAULT '[]',
-  emergency_contact JSONB DEFAULT '{}',
+  contact_first_name TEXT,
+  contact_last_name TEXT,
+  contact_phone TEXT,
+  contact_email TEXT,
+  contact_relationship TEXT,
   -- Admin Members form fields
   committee VARCHAR(120),
   role VARCHAR(120),

@@ -8,7 +8,7 @@ const sample = process.env.NODE_ENV === 'development' && {
   first_name: 'Anika', last_name: 'Rao', email: 'anika@example.org',
   phone: '(856) 555-0142', address: '12 Example Lane', city: 'Marlton',
   state: 'New Jersey', zip_code: '08053', membership_type: 'Family', status: 'Active',
-  emergency_contact: {name: 'Arun Rao', relationship: 'Spouse', phone: '(856) 555-0138'},
+  contact_first_name: 'Arun', contact_last_name: 'Rao', contact_relationship: 'Spouse', contact_phone: '(856) 555-0138',
   events: [
     {id: 1, name: 'TASJ 5K Walk Run', event_date: '2026-06-21', event_time: '14:00:00'},
     {id: 2, name: 'Ugadi Celebrations 2026', event_date: '2026-04-18', event_time: '16:00:00'}
@@ -16,12 +16,12 @@ const sample = process.env.NODE_ENV === 'development' && {
 };
 
 function Profile({ member, onExit, demo }) {
-  const emergency = member.emergency_contact || {};
+  const contactName = [member.contact_first_name, member.contact_last_name].filter(Boolean).join(" ");
   const fields = {
     'Full name': [member.first_name, member.last_name].filter(Boolean).join(' '),
     Email: member.email, Phone: member.phone,
     Address: [member.address, member.city, member.state, member.zip_code].filter(Boolean).join(', '),
-    'Emergency contact': [emergency.name, emergency.relationship, emergency.phone].filter(Boolean).join(' · ')
+    'Membership contact': [contactName, member.contact_relationship, member.contact_phone, member.contact_email].filter(Boolean).join(' · ')
   };
   return <div className="mp-wrap">
     <div className="mp-top">
@@ -176,9 +176,9 @@ export default function Member() {
     body = <section className="mp-login">
       <span className="mp-label">TASJ membership</span>
       <h1>{forgot ? 'Forgot password?' : reset ? 'Reset password' : 'Member login'}</h1>
-      <p>{forgot ? 'Enter your membership email to receive a password reset link.' :
+      <p>{forgot ? 'Enter your member or contact email to receive a password reset link.' :
         reset ? (userId ? 'Choose a new password for your account.' : 'This link is invalid or expired. Request a new reset link.') :
-        'Sign in to view your personal details and event history.'}</p>
+        'Sign in with your member or contact email to view the member’s details and event history.'}</p>
       {reset && !userId ? <button onClick={() => changeMode('forgot')}>Request a new link</button> :
       <form key={mode} onSubmit={submit}>
         {alerts}
