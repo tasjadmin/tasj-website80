@@ -1,4 +1,26 @@
 /* AdminMembers.css */
+.member-payment-dialog {
+  width: min(430px, 92vw);
+  margin: auto;
+  border: 0;
+  border-radius: 16px;
+  padding: 26px;
+  color: #102851;
+  box-shadow: 0 20px 65px #08193240;
+}
+.member-payment-dialog::backdrop { background: #07173499; }
+.member-payment-dialog h2 { margin: 0; font-size: 1.4rem; }
+.member-payment-dialog p { margin: 8px 0; color: #475569; overflow-wrap: anywhere; }
+.member-payment-dialog label { display: block; margin: 18px 0 6px; font-weight: 600; }
+.member-payment-dialog :is(input, select) {
+  width: 100%; padding: 11px; border: 1px solid #a6b4c8; border-radius: 7px;
+  background: white; color: #122849; font: inherit;
+}
+.member-payment-dialog p[role="alert"] { color: #b42318; }
+.member-payment-dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; background: transparent; padding: 0; }
+.member-payment-dialog button { border: 0; border-radius: 8px; padding: 11px 16px; background: #edf2f9; color: #17315c; cursor: pointer; font-weight: 600; }
+.member-payment-dialog button[type="submit"] { background: #15396d; color: white; }
+.member-payment-dialog button:disabled { opacity: .65; cursor: wait; }
 
 /* Core Layout & Variables */
 .admin-members {

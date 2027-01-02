@@ -34,7 +34,10 @@ export const sendEmailForEventRegistration = (params) => {
 
 export const sendEmailForMemberShipPaymentConfirmation = (params) => {
     const templateId = emailConfig.memberShipPaymentConfirmationTemplateId;
-    sendEmail(templateId, params, 3);
+    return emailjs.send(
+        process.env.REACT_APP_EMAILJS_SERVICE_ID || emailConfig.serviceId,
+        templateId, params, process.env.REACT_APP_EMAILJS_PUBLIC_KEY || emailConfig.publicKey
+    );
 };
 
 export const sendEmailForEventPaymentConfirmation = (params) => {
