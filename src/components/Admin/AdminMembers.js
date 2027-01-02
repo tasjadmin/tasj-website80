@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { db } from "../../lib/supabase";
 import { sendEmailForMemberShipPaymentConfirmation } from "../../lib/emailService";
+import PaymentDialog from "./PaymentDialog";
 import "./AdminMembers.css";
 
 const contactSummary = (member) => [
@@ -10,6 +11,7 @@ const contactSummary = (member) => [
 ].filter(Boolean).join(" · ");
 
 const AdminMembers = () => {
+  const [paymentMember, setPaymentMember] = useState(null);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -117,9 +119,22 @@ const AdminMembers = () => {
             finalUpdates.expiry_date = expiry.toISOString();
           }
         }
+      } else if (updates.payment_status === "rejected") {
+        finalUpdates.status = "pending"; // Keep as pending/inactive if rejected
+        // We keep payment_status as 'rejected'
+      }
 
-
-
+      const { error, data } = await db.updateMember(id, finalUpdates);
+      if (error || data?.length !== 1) {
+        const message = "Could not save the member update. Please refresh and try again.";
+        if (paymentMember?.id !== id) setError(message);
+        return message;
+      }
+      setMembers((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, ...finalUpdates } : m)),
+      );
+      if (updates.payment_status === "paid") {
+        const member = data[0];
         // Send confirmation email
         try {
           const emailParams1 = {
@@ -140,39 +155,17 @@ const AdminMembers = () => {
             organization_website: window.location.origin,
           };
 
-          sendEmailForMemberShipPaymentConfirmation(emailParams1);
-          alert("Member approved, expiry set, and email sent.");
+          await sendEmailForMemberShipPaymentConfirmation(emailParams1);
         } catch (e) {
           console.error("Email failed", e);
           alert("Member approved but email failed.");
         }
-      } else if (updates.payment_status === "rejected") {
-        finalUpdates.status = "pending"; // Keep as pending/inactive if rejected
-        // We keep payment_status as 'rejected'
       }
-
-      const { error } = await db.updateMember(id, finalUpdates);
-      if (error) {
-        console.error("Update failed:", error);
-        if (
-          error.code === "PGRST204" ||
-          error.message?.includes("column") ||
-          error.code === "42703"
-        ) {
-          // 42703 is undefined_column
-          alert(
-            'SQL MIGRATION REQUIRED: The "payment_status" column is missing in your database.\n\nPlease go to Supabase SQL Editor and run the migration script provided.',
-          );
-        }
-        setError("Failed to update member: " + error.message);
-        return;
-      }
-      setMembers((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, ...finalUpdates } : m)),
-      );
+      return null;
     } catch (err) {
-      setError("An unexpected error occurred");
-      console.error("Error updating member:", err);
+      const message = "Could not confirm the update. Refresh the member list before retrying.";
+      if (paymentMember?.id !== id) setError(message);
+      return message;
     }
   };
 
@@ -1080,14 +1073,7 @@ const AdminMembers = () => {
                                   title="Mark as Paid"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    if (
-                                      window.confirm(
-                                        `Mark payment as PAID for ${member.first_name || "this member"}?`,
-                                      )
-                                    )
-                                      handleUpdateMember(member.id, {
-                                        payment_status: "paid",
-                                      });
+                                    setPaymentMember(member);
                                   }}
                                 >
                                   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -1718,6 +1704,13 @@ const AdminMembers = () => {
             );
           })()}
         </motion.div>
+      )}
+      {paymentMember && (
+        <PaymentDialog
+          member={paymentMember}
+          onClose={() => setPaymentMember(null)}
+          onSave={(details) => handleUpdateMember(paymentMember.id, details)}
+        />
       )}
       {isModalOpen && (
         <div
